@@ -109,13 +109,16 @@ async def _download_media(msg, tmpdir: Path) -> MediaItem | None:
         log.info("skip media: size %s > %s (msg_id=%s)", size, MAX_MEDIA_SIZE, msg.id)
         return None
     # Download to disk, not memory: an album is up to 10 x 45 MB.
-    path = tmpdir / str(msg.id)
+    # Telethon appends an extension to the name, so use the path it returns.
     try:
-        await msg.download_media(file=str(path))
+        saved = await msg.download_media(file=str(tmpdir / str(msg.id)))
     except Exception:
         log.exception("media download failed (msg_id=%s)", msg.id)
         return None
-    if not path.exists() or path.stat().st_size == 0:
+    if not saved:
+        return None
+    path = Path(saved)
+    if path.stat().st_size == 0:
         return None
     if msg.photo:
         return path, "photo", "photo.jpg"
